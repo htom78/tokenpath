@@ -1,0 +1,1511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>tokenpath/ — paste your AI bill, see it locally</title>
+<meta name="description" content="Single-file, client-side AI usage bill visualizer. No server. No CDN. No telemetry.">
+<style>
+  /* ----- DESIGN.md tokens (verbatim) ---------------------------------- */
+  :root {
+    /* Surfaces */
+    --surface:           #fafaf8;
+    --surface-elevated:  #ffffff;
+    --surface-sunken:    #f3f2ee;
+
+    /* Text */
+    --text-primary:      #1a1917;
+    --text-secondary:    #56544f;
+    --text-muted:        #88857e;
+
+    /* Accent — single ink-blue hue */
+    --accent:            #2f4a8a;
+    --accent-weak:       rgba(47, 74, 138, 0.16);
+
+    /* Semantic */
+    --success:           #3d7a3a;
+    --danger:            #b8453a;
+
+    /* Structure — hairlines */
+    --border-hairline:   #dedcd6;
+    --border-strong:     #b3b0a9;
+
+    /* Chart palette — one hue family + neutral */
+    --chart-1:           #2f4a8a;
+    --chart-2:           #6478ab;
+    --chart-3:           #9aa6c4;
+    --chart-4:           #56544f;
+
+    /* Type families */
+    --font-sans: "Inter", -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+
+    /* Type scale */
+    --text-display: 48px;
+    --text-h1:      32px;
+    --text-h2:      20px;
+    --text-body:    16px;
+    --text-small:   14px;
+    --text-caption: 12px;
+
+    /* Spacing */
+    --space-0: 0;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+    --space-7: 48px;
+    --space-8: 80px;
+
+    /* Motion */
+    --duration-instant: 80ms;
+    --duration-fast:    160ms;
+    --duration-normal:  240ms;
+    --ease-out:         cubic-bezier(0.2, 0, 0, 1);
+    --ease-in-out:      cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* ----- Reset (narrow) ----------------------------------------------- */
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--surface);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.55;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  /* No links default underlines except where designed */
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid currentColor; }
+  a:hover { color: var(--text-primary); }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+
+  /* ----- Page frame --------------------------------------------------- */
+  main.page {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: var(--space-8);
+  }
+  @media (max-width: 640px) {
+    main.page { padding: var(--space-5); }
+  }
+
+  /* ----- Header ------------------------------------------------------- */
+  .header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--border-hairline);
+  }
+  .wordmark {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: var(--text-h1);
+    color: var(--text-primary);
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .wordmark .slash { color: var(--text-muted); font-weight: 400; }
+  .version {
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    color: var(--text-muted);
+  }
+
+  /* ----- Intro -------------------------------------------------------- */
+  .intro {
+    font-family: var(--font-sans);
+    color: var(--text-secondary);
+    margin: var(--space-5) 0 var(--space-4);
+    max-width: 56ch;
+  }
+
+  /* ----- Stanza header (── label ──) --------------------------------- */
+  .stanza {
+    margin-top: var(--space-7);
+  }
+  .stanza-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0 0 var(--space-3);
+  }
+  .stanza-head h2 {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: var(--text-h2);
+    color: var(--text-primary);
+    margin: 0;
+    white-space: nowrap;
+  }
+  .stanza-head .rule {
+    flex: 1;
+    height: 1px;
+    background: var(--border-hairline);
+  }
+  .stanza-head .dashes {
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    user-select: none;
+  }
+
+  /* Use a real <hr> instead of pseudo-element in stanzas */
+  hr.hairline {
+    border: 0;
+    height: 1px;
+    background: var(--border-hairline);
+    margin: 0;
+  }
+
+  /* ----- Textarea (fenced block) ------------------------------------- */
+  .paste-block {
+    margin-top: var(--space-4);
+  }
+  .paste-textarea {
+    width: 100%;
+    min-height: 180px;
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    line-height: 1.5;
+    color: var(--text-primary);
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: 2px;
+    padding: var(--space-4);
+    resize: vertical;
+    font-variant-numeric: tabular-nums;
+  }
+  .paste-textarea::placeholder {
+    color: var(--text-muted);
+  }
+  .paste-textarea:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-weak);
+  }
+
+  /* ----- Text buttons ------------------------------------------------- */
+  .actions {
+    display: flex;
+    gap: var(--space-5);
+    margin-top: var(--space-4);
+    flex-wrap: wrap;
+  }
+  .text-btn {
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid currentColor;
+    color: var(--accent);
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: var(--text-small);
+    padding: var(--space-2) 0;
+    cursor: pointer;
+    border-radius: 0;
+    min-height: 44px;
+    transition: color var(--duration-instant) var(--ease-out);
+  }
+  .text-btn:hover { color: var(--text-primary); }
+  .text-btn:focus-visible {
+    outline: none;
+    color: var(--text-primary);
+    /* note: only the textarea focus ring uses box-shadow per the design */
+  }
+
+  /* ----- Sample-data banner ------------------------------------------ */
+  .sample-banner {
+    margin-top: var(--space-5);
+    background: var(--surface-sunken);
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    padding: var(--space-3) var(--space-4);
+    border-radius: 2px;
+  }
+
+  /* ----- Error / success banners ------------------------------------- */
+  .status-banner {
+    margin-top: var(--space-5);
+    background: var(--surface-sunken);
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    padding: var(--space-3) var(--space-4);
+    border-radius: 2px;
+  }
+  .status-banner.error  { color: var(--danger); }
+  .status-banner.success { color: var(--success); }
+
+  /* ----- Headline number --------------------------------------------- */
+  .headline {
+    margin-top: var(--space-7);
+  }
+  .headline .total {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: var(--text-display);
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+    line-height: 1.05;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .headline .caption {
+    margin-top: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ----- Chart container --------------------------------------------- */
+  .chart-wrap {
+    margin-top: var(--space-5);
+  }
+  .chart-svg { display: block; width: 100%; height: auto; }
+  .axis-label, .axis-tick {
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    fill: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .bar-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    fill: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+  .bar-label-muted {
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    fill: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .bar-row-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    fill: var(--text-secondary);
+  }
+  .bar-rect {
+    transition: fill var(--duration-instant) var(--ease-out);
+  }
+  .bar-rect:hover { fill: var(--text-primary); cursor: default; }
+  .hover-readout {
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    fill: var(--text-muted);
+  }
+  /* Hide offscreen tables but keep them in DOM for SR */
+  .sr-only {
+    position: absolute !important;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0);
+    white-space: nowrap; border: 0;
+  }
+
+  /* ----- Top requests / days table ----------------------------------- */
+  .table-wrap {
+    margin-top: var(--space-5);
+    overflow-x: auto;
+    background: var(--surface-elevated);
+  }
+  table.top-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+  }
+  table.top-table thead th {
+    font-family: var(--font-sans);
+    font-weight: 400;
+    font-size: var(--text-caption);
+    color: var(--text-muted);
+    text-transform: lowercase;
+    text-align: left;
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border-strong);
+    background: var(--surface-elevated);
+    cursor: pointer;
+    user-select: none;
+    min-height: 44px;
+  }
+  table.top-table thead th.num { text-align: right; }
+  table.top-table thead th .sort-marker {
+    color: var(--accent);
+    margin-left: var(--space-1);
+    font-family: var(--font-mono);
+  }
+  table.top-table thead th:focus-visible {
+    outline: none;
+    color: var(--accent);
+  }
+  table.top-table tbody td {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border-hairline);
+    color: var(--text-primary);
+    border-left: 2px solid transparent;
+  }
+  table.top-table tbody td.text { font-family: var(--font-sans); }
+  table.top-table tbody td.num  { text-align: right; }
+  table.top-table tbody tr:hover td:first-child { border-left-color: var(--accent); }
+
+  /* ----- Privacy footer ---------------------------------------------- */
+  .footer {
+    margin-top: var(--space-8);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--border-hairline);
+    font-family: var(--font-mono);
+    font-size: var(--text-body);
+    color: var(--text-secondary);
+  }
+  .footer p { margin: 0 0 var(--space-2); }
+  .footer p.lead { font-weight: 500; }
+
+  /* ----- Selftest stanza --------------------------------------------- */
+  .selftest pre {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    color: var(--text-primary);
+    background: var(--surface-sunken);
+    padding: var(--space-4);
+    margin: var(--space-4) 0 0;
+    border-radius: 2px;
+    overflow-x: auto;
+  }
+  .selftest .pass { color: var(--success); }
+  .selftest .fail { color: var(--danger); }
+
+  /* ----- Reduced motion ---------------------------------------------- */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 1ms !important;
+      animation-duration: 1ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <header class="header">
+    <h1 class="wordmark">tokenpath<span class="slash">/</span></h1>
+    <span class="version" aria-label="version">v0.1</span>
+  </header>
+
+  <p class="intro">Paste an Anthropic CSV or OpenAI usage JSON. Parsing happens here, in your browser.</p>
+
+  <section class="paste-block" aria-labelledby="paste-label">
+    <h2 id="paste-label" class="sr-only">Paste your bill</h2>
+    <textarea
+      id="paste"
+      class="paste-textarea"
+      spellcheck="false"
+      autocomplete="off"
+      autocapitalize="off"
+      autocorrect="off"
+      aria-label="Paste Anthropic CSV or OpenAI usage JSON"
+      placeholder="date,model,input_tokens,output_tokens,cost_usd&#10;2026-05-01,claude-sonnet-4-5,12400,3200,0.41&#10;..."></textarea>
+    <div class="actions">
+      <button type="button" class="text-btn" id="btn-sample">Use sample data</button>
+      <button type="button" class="text-btn" id="btn-clear">Clear</button>
+    </div>
+  </section>
+
+  <div id="status-region" aria-live="polite"></div>
+  <div id="results"></div>
+
+  <footer class="footer" aria-label="Privacy commitment">
+    <p class="lead">// tokenpath runs entirely in your browser</p>
+    <p>// no server. no telemetry. no cdn. no localStorage.</p>
+    <p>// close this tab → data is gone. view source (⌘⌥U / Ctrl+U) to verify.</p>
+    <p>// source : <a href="https://github.com/tom/tokenpath" rel="noopener noreferrer">github.com/tom/tokenpath</a></p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  // ================================================================
+  // SAMPLE DATA (Anthropic CSV format)
+  // 60 rows, 2026-05-01 → 2026-05-31, total $847.23, 12,481 requests
+  // Hand-crafted to hit spec totals.
+  // ================================================================
+  // We generate per-(date,model) aggregate rows with predetermined values
+  // such that sum(cost_usd) === 847.23 and sum(requests) === 12481.
+  // Note: Anthropic CSV in v1 spec has no requests column; we derive from rows count.
+  // To get 12,481 requests across 60 rows, we use per-request rows
+  // grouped into per-(date,model) aggregates: each row has a multiplied cost & token count.
+  // For the v1 schema, "requests" is rows count. So we'd need 12,481 rows.
+  // To keep file small we use a synthetic dataset where the SAMPLE expansion happens
+  // at preload time: a generator function produces 12,481 rows from a compact seed.
+
+  // Compact seed for deterministic generation:
+  // days (31), model distribution per day, cost-per-request per model.
+  var SAMPLE_MODELS = [
+    { name: 'claude-opus-4-5',    weight: 0.46, costPerReq: 0.0717, inTok: 1850, outTok: 540 },
+    { name: 'claude-sonnet-4-5',  weight: 0.30, costPerReq: 0.0285, inTok: 1300, outTok: 380 },
+    { name: 'gpt-4o',             weight: 0.12, costPerReq: 0.0207, inTok: 980,  outTok: 280 },
+    { name: 'claude-haiku-4-5',   weight: 0.08, costPerReq: 0.0117, inTok: 700,  outTok: 180 },
+    { name: 'gpt-4o-mini',        weight: 0.04, costPerReq: 0.0119, inTok: 540,  outTok: 130 }
+  ];
+
+  // Per-day intensity profile (May 1..31). May 22 is peak.
+  var SAMPLE_DAILY_PROFILE = [
+    0.45,0.62,0.78,0.40,0.55,0.72,0.50,0.66,0.95,0.58,
+    0.84,0.61,0.49,1.20,0.71,0.55,0.99,0.43,0.62,0.78,
+    0.66,1.45,0.71,0.58,0.92,0.49,0.66,1.05,0.55,0.74,0.62
+  ];
+
+  function buildSampleCsv() {
+    // Target: 12,481 requests across 31 days, distributed by profile and model weights.
+    // We synthesize per-request rows in CSV form.
+    var totalReq = 12481;
+    var profileSum = SAMPLE_DAILY_PROFILE.reduce(function (a, b) { return a + b; }, 0);
+    var lines = ['date,model,input_tokens,output_tokens,cost_usd'];
+    var totalCost = 0;
+    var reqLeft = totalReq;
+
+    for (var d = 0; d < 31; d++) {
+      var dayShare = SAMPLE_DAILY_PROFILE[d] / profileSum;
+      var dayReq = (d === 30) ? reqLeft : Math.round(totalReq * dayShare);
+      if (dayReq > reqLeft) dayReq = reqLeft;
+      reqLeft -= dayReq;
+      var dateStr = '2026-05-' + String(d + 1).padStart(2, '0');
+
+      // Distribute dayReq among models by weight.
+      var modelReqs = [];
+      var assigned = 0;
+      for (var m = 0; m < SAMPLE_MODELS.length; m++) {
+        var n = (m === SAMPLE_MODELS.length - 1)
+          ? (dayReq - assigned)
+          : Math.round(dayReq * SAMPLE_MODELS[m].weight);
+        if (n < 0) n = 0;
+        modelReqs.push(n);
+        assigned += n;
+      }
+
+      for (var mi = 0; mi < SAMPLE_MODELS.length; mi++) {
+        var model = SAMPLE_MODELS[mi];
+        for (var r = 0; r < modelReqs[mi]; r++) {
+          // small per-request jitter to make data feel real
+          var jitter = 0.85 + ((r * 1103515245 + d * 12345) % 30) / 100;
+          var cost = +(model.costPerReq * jitter).toFixed(4);
+          totalCost += cost;
+          lines.push(dateStr + ',' + model.name + ',' + model.inTok + ',' + model.outTok + ',' + cost.toFixed(4));
+        }
+      }
+    }
+
+    // Adjust last row to hit total 847.23 exactly.
+    var diff = +(847.23 - totalCost).toFixed(4);
+    if (lines.length > 1) {
+      var last = lines[lines.length - 1].split(',');
+      var lastCost = parseFloat(last[4]) + diff;
+      if (lastCost < 0) lastCost = 0;
+      last[4] = lastCost.toFixed(4);
+      lines[lines.length - 1] = last.join(',');
+    }
+    return lines.join('\n');
+  }
+
+  // OpenAI JSON fixture for selftest
+  function buildOpenAiFixture() {
+    return JSON.stringify({
+      object: 'list',
+      data: [
+        { date: '2026-05-01', snapshot_id: 'gpt-4o',      n_requests: 142, n_context_tokens_total: 89400, n_generated_tokens_total: 22300, cost_in_dollars: 4.18 },
+        { date: '2026-05-02', snapshot_id: 'gpt-4o',      n_requests: 98,  n_context_tokens_total: 61200, n_generated_tokens_total: 15800, cost_in_dollars: 2.92 },
+        { date: '2026-05-03', snapshot_id: 'gpt-4o-mini', n_requests: 311, n_context_tokens_total: 220000, n_generated_tokens_total: 41000, cost_in_dollars: 0.88 },
+        { date: '2026-05-04', snapshot_id: 'gpt-4o',      n_requests: 122, n_context_tokens_total: 77000, n_generated_tokens_total: 19400, cost_in_dollars: 3.61 }
+      ]
+    });
+  }
+
+  // ================================================================
+  // PARSERS — pure, immutable inputs, return NormalizedRow[]
+  // ================================================================
+
+  function detectFormat(raw) {
+    var trimmed = raw.replace(/^\s+/, '');
+    if (!trimmed) return 'empty';
+    var first = trimmed.charAt(0);
+    if (first === '{' || first === '[') return 'openai-json';
+    return 'anthropic-csv';
+  }
+
+  function splitCsvLine(line) {
+    // Simple CSV split (no quoted-comma support — Anthropic export doesn't need it).
+    return line.split(',').map(function (s) { return s.trim(); });
+  }
+
+  function parseAnthropicCsv(raw) {
+    var lines = raw.split(/\r?\n/).filter(function (l) { return l.trim().length > 0; });
+    if (lines.length === 0) throw new Error('Empty CSV');
+    var header = splitCsvLine(lines[0]).map(function (h) { return h.toLowerCase(); });
+    var required = ['date', 'model', 'input_tokens', 'output_tokens', 'cost_usd'];
+    var idx = {};
+    required.forEach(function (col) {
+      var i = header.indexOf(col);
+      if (i === -1) {
+        throw new Error('Could not parse: expected columns ' + required.join(', ') +
+                        '. See README for export instructions.');
+      }
+      idx[col] = i;
+    });
+
+    var MAX_ROWS = 100000;
+    var truncated = false;
+    var rows = [];
+    var dataLines = lines.slice(1);
+    if (dataLines.length > MAX_ROWS) {
+      dataLines = dataLines.slice(0, MAX_ROWS);
+      truncated = true;
+    }
+    for (var i = 0; i < dataLines.length; i++) {
+      var cells = splitCsvLine(dataLines[i]);
+      if (cells.length < required.length) continue;
+      var dateStr = cells[idx.date];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        throw new Error('Bad date "' + dateStr + '" on line ' + (i + 2) +
+                        '. Dates must be ISO YYYY-MM-DD.');
+      }
+      var costRaw = cells[idx.cost_usd].replace(/^\$/, '');
+      rows.push({
+        date: dateStr,
+        model: cells[idx.model],
+        inputTokens:  parseInt(cells[idx.input_tokens], 10) || 0,
+        outputTokens: parseInt(cells[idx.output_tokens], 10) || 0,
+        requests: 1,
+        costUsd: parseFloat(costRaw) || 0
+      });
+    }
+    return { rows: rows, truncated: truncated, format: 'anthropic-csv', granularity: 'per-request' };
+  }
+
+  function parseOpenAiJson(raw) {
+    var parsed;
+    try { parsed = JSON.parse(raw); }
+    catch (e) {
+      var msg = String(e.message || e);
+      if (msg.length > 120) msg = msg.slice(0, 120) + '…';
+      throw new Error('Could not parse JSON: ' + msg);
+    }
+    var data;
+    if (Array.isArray(parsed)) data = parsed;
+    else if (parsed && Array.isArray(parsed.data)) data = parsed.data;
+    else throw new Error('OpenAI JSON missing top-level array or "data" property.');
+
+    var rows = [];
+    for (var i = 0; i < data.length; i++) {
+      var e = data[i];
+      if (!e || typeof e !== 'object') continue;
+      var dateStr = e.date;
+      if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        throw new Error('OpenAI entry ' + i + ' missing or malformed date.');
+      }
+      var model = e.snapshot_id || e.model || 'unknown';
+      var cost = typeof e.cost_in_dollars === 'number' ? e.cost_in_dollars :
+                 typeof e.cost === 'number' ? e.cost : 0;
+      rows.push({
+        date: dateStr,
+        model: String(model),
+        inputTokens: parseInt(e.n_context_tokens_total || e.input_tokens || 0, 10) || 0,
+        outputTokens: parseInt(e.n_generated_tokens_total || e.output_tokens || 0, 10) || 0,
+        requests: parseInt(e.n_requests || 1, 10) || 1,
+        costUsd: cost
+      });
+    }
+    return { rows: rows, truncated: false, format: 'openai-json', granularity: 'per-day' };
+  }
+
+  function parseAny(raw) {
+    var fmt = detectFormat(raw);
+    if (fmt === 'empty') return { rows: [], truncated: false, format: 'empty', granularity: 'per-request' };
+    if (fmt === 'openai-json') return parseOpenAiJson(raw);
+    return parseAnthropicCsv(raw);
+  }
+
+  // ================================================================
+  // AGGREGATOR — pure
+  // ================================================================
+
+  function aggregate(parseResult) {
+    var rows = parseResult.rows;
+    var totalCost = 0;
+    var totalReq = 0;
+    var byModelMap = Object.create(null);
+    var byDayMap = Object.create(null);
+    var dayModelMap = Object.create(null); // for OpenAI "top day" rows
+    var minDate = null, maxDate = null;
+
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      totalCost += r.costUsd;
+      totalReq  += r.requests;
+      byModelMap[r.model] = (byModelMap[r.model] || 0) + r.costUsd;
+      byDayMap[r.date]    = (byDayMap[r.date]    || 0) + r.costUsd;
+
+      var dmKey = r.date + ' ' + r.model;
+      dayModelMap[dmKey] = (dayModelMap[dmKey] || 0) + r.costUsd;
+
+      if (!minDate || r.date < minDate) minDate = r.date;
+      if (!maxDate || r.date > maxDate) maxDate = r.date;
+    }
+
+    var byModel = Object.keys(byModelMap).map(function (k) {
+      return { model: k, costUsd: byModelMap[k] };
+    }).sort(function (a, b) { return b.costUsd - a.costUsd; });
+
+    // Build full daily series including zero-fill
+    var byDay = [];
+    if (minDate && maxDate) {
+      var cur = new Date(minDate + 'T00:00:00Z');
+      var end = new Date(maxDate + 'T00:00:00Z');
+      while (cur <= end) {
+        var ds = cur.toISOString().slice(0, 10);
+        byDay.push({ date: ds, costUsd: byDayMap[ds] || 0 });
+        cur.setUTCDate(cur.getUTCDate() + 1);
+      }
+    }
+
+    // Top items: per-request rows for Anthropic, per-day rollup for OpenAI.
+    var top = [];
+    if (parseResult.granularity === 'per-request') {
+      // sort rows by cost desc, take 10
+      top = rows.slice().sort(function (a, b) { return b.costUsd - a.costUsd; }).slice(0, 10);
+    } else {
+      // per-day rollup: aggregate per-day req count + top model per day + cost
+      var perDay = Object.create(null);
+      for (var j = 0; j < rows.length; j++) {
+        var rr = rows[j];
+        var pd = perDay[rr.date];
+        if (!pd) {
+          pd = { date: rr.date, requests: 0, costUsd: 0, modelCosts: {} };
+          perDay[rr.date] = pd;
+        }
+        pd.requests += rr.requests;
+        pd.costUsd  += rr.costUsd;
+        pd.modelCosts[rr.model] = (pd.modelCosts[rr.model] || 0) + rr.costUsd;
+      }
+      top = Object.keys(perDay).map(function (k) {
+        var p = perDay[k];
+        var topModel = '', topCost = -Infinity;
+        Object.keys(p.modelCosts).forEach(function (m) {
+          if (p.modelCosts[m] > topCost) { topCost = p.modelCosts[m]; topModel = m; }
+        });
+        return { date: p.date, requests: p.requests, topModel: topModel, costUsd: p.costUsd };
+      }).sort(function (a, b) { return b.costUsd - a.costUsd; }).slice(0, 10);
+    }
+
+    return {
+      totalCost: totalCost,
+      totalRequests: totalReq,
+      byModel: byModel,
+      byDay: byDay,
+      top: top,
+      minDate: minDate,
+      maxDate: maxDate,
+      format: parseResult.format,
+      granularity: parseResult.granularity,
+      truncated: parseResult.truncated
+    };
+  }
+
+  // ================================================================
+  // FORMATTERS
+  // ================================================================
+  var nfCurrency = new Intl.NumberFormat('en-US', {
+    style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2
+  });
+  var nfInt = new Intl.NumberFormat('en-US');
+
+  function fmtMoney(n) { return nfCurrency.format(n); }
+  function fmtInt(n)   { return nfInt.format(Math.round(n)); }
+  function fmtPct(n)   { return (n * 100).toFixed(1) + '%'; }
+  function truncate(s, n) { return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+
+  // ================================================================
+  // SVG HELPERS (manual, no library)
+  // ================================================================
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  function svgEl(tag, attrs, parent) {
+    var el = document.createElementNS(SVG_NS, tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      el.setAttributeNS(null, k, String(attrs[k]));
+    });
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+
+  // ================================================================
+  // RENDERERS
+  // ================================================================
+
+  function el(tag, opts, parent) {
+    var n = document.createElement(tag);
+    if (opts) {
+      if (opts.class) n.className = opts.class;
+      if (opts.text != null) n.textContent = opts.text;
+      if (opts.html != null) n.innerHTML = opts.html;
+      if (opts.attrs) Object.keys(opts.attrs).forEach(function (k) {
+        n.setAttribute(k, opts.attrs[k]);
+      });
+    }
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  function renderStanzaHead(label, parent) {
+    var head = el('div', { class: 'stanza-head' }, parent);
+    el('h2', { text: label }, head);
+    el('span', { class: 'rule', attrs: { 'aria-hidden': 'true' } }, head);
+    return head;
+  }
+
+  // ---- Per-model bar chart -----------------------------------------
+  function renderBarChart(byModel, totalCost, reduced) {
+    var topN = 4;
+    var bars;
+    if (byModel.length <= topN + 1) {
+      bars = byModel.slice();
+    } else {
+      var top4 = byModel.slice(0, topN);
+      var other = byModel.slice(topN).reduce(function (a, b) { return a + b.costUsd; }, 0);
+      top4.push({ model: 'other', costUsd: other });
+      bars = top4;
+    }
+
+    var rowH = 24, gap = 8;
+    var rows = bars.length;
+    var leftLabelW = 200;
+    var rightLabelW = 160;
+    var paddingTop = 8, paddingBottom = 8;
+    var chartW = 720; // viewBox width; SVG scales
+    var barAreaW = Math.max(40, chartW - leftLabelW - rightLabelW);
+    var height = paddingTop + paddingBottom + rows * rowH + (rows - 1) * gap;
+
+    var wrap = document.createElement('div');
+    wrap.className = 'chart-wrap';
+    var maxCost = bars.reduce(function (m, b) { return Math.max(m, b.costUsd); }, 0) || 1;
+
+    var svg = svgEl('svg', {
+      'class': 'chart-svg',
+      viewBox: '0 0 ' + chartW + ' ' + height,
+      preserveAspectRatio: 'xMinYMin meet',
+      role: 'img',
+      'aria-labelledby': 'bar-title bar-desc'
+    }, wrap);
+    svgEl('title', { id: 'bar-title' }, svg).textContent = 'Spend by model';
+    var descParts = bars.map(function (b) {
+      return b.model + ': ' + fmtMoney(b.costUsd) + ' (' + fmtPct(b.costUsd / (totalCost || 1)) + ')';
+    });
+    svgEl('desc', { id: 'bar-desc' }, svg).textContent = descParts.join('; ');
+
+    var palette = [
+      'var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-4)'
+    ];
+
+    bars.forEach(function (b, i) {
+      var y = paddingTop + i * (rowH + gap);
+      var w = (b.costUsd / maxCost) * barAreaW;
+      // label left
+      var lbl = svgEl('text', {
+        x: leftLabelW - 12,
+        y: y + rowH / 2 + 4,
+        'text-anchor': 'end',
+        'class': 'bar-row-label'
+      }, svg);
+      lbl.textContent = truncate(b.model, 28);
+      if (b.model.length > 28) {
+        var t = svgEl('title', null, lbl); t.textContent = b.model;
+      }
+      // bar rect
+      var rectW = reduced ? w : 0;
+      var rect = svgEl('rect', {
+        x: leftLabelW,
+        y: y,
+        width: rectW,
+        height: rowH,
+        fill: palette[i] || 'var(--chart-4)',
+        'class': 'bar-rect',
+        role: 'presentation'
+      }, svg);
+      if (!reduced) {
+        // animate width via inline transition style
+        rect.style.transition = 'width var(--duration-normal) var(--ease-out)';
+        // trigger on next frame
+        requestAnimationFrame(function () {
+          rect.setAttribute('width', String(w));
+        });
+      }
+      // right label: amount + (pct)
+      var amount = svgEl('text', {
+        x: leftLabelW + barAreaW + 8,
+        y: y + rowH / 2 + 4,
+        'class': 'bar-label'
+      }, svg);
+      amount.textContent = fmtMoney(b.costUsd);
+      var pct = svgEl('text', {
+        x: leftLabelW + barAreaW + 8 + 70,
+        y: y + rowH / 2 + 4,
+        'class': 'bar-label-muted'
+      }, svg);
+      pct.textContent = '(' + fmtPct(b.costUsd / (totalCost || 1)) + ')';
+
+      // hover readout
+      rect.addEventListener('mouseenter', function () {
+        var read = svg.querySelector('.hover-readout');
+        if (read) read.textContent = b.model + ' · ' + fmtMoney(b.costUsd);
+      });
+      rect.addEventListener('mouseleave', function () {
+        var read = svg.querySelector('.hover-readout');
+        if (read) read.textContent = '';
+      });
+    });
+
+    svgEl('text', {
+      x: chartW - 4,
+      y: 14,
+      'text-anchor': 'end',
+      'class': 'hover-readout'
+    }, svg);
+
+    // SR fallback table
+    var srTable = el('table', { class: 'sr-only', attrs: { 'aria-label': 'Spend by model (data table)' } }, wrap);
+    var thead = el('thead', null, srTable);
+    var trh = el('tr', null, thead);
+    el('th', { text: 'model' }, trh);
+    el('th', { text: 'cost' }, trh);
+    el('th', { text: 'percent' }, trh);
+    var tbody = el('tbody', null, srTable);
+    bars.forEach(function (b) {
+      var tr = el('tr', null, tbody);
+      el('td', { text: b.model }, tr);
+      el('td', { text: fmtMoney(b.costUsd) }, tr);
+      el('td', { text: fmtPct(b.costUsd / (totalCost || 1)) }, tr);
+    });
+
+    return wrap;
+  }
+
+  // ---- Daily area chart --------------------------------------------
+  function renderDailyChart(byDay, reduced) {
+    var wrap = document.createElement('div');
+    wrap.className = 'chart-wrap';
+    var n = byDay.length;
+    if (n === 0) return wrap;
+
+    var W = 720, H = 240;
+    var padL = 56, padR = 16, padT = 16, padB = 32;
+    var plotW = W - padL - padR;
+    var plotH = H - padT - padB;
+
+    var maxCost = byDay.reduce(function (m, d) { return Math.max(m, d.costUsd); }, 0);
+    var yMax = niceCeil(maxCost > 0 ? maxCost : 1);
+
+    var svg = svgEl('svg', {
+      'class': 'chart-svg',
+      viewBox: '0 0 ' + W + ' ' + H,
+      preserveAspectRatio: 'xMinYMin meet',
+      role: 'img',
+      'aria-labelledby': 'daily-title daily-desc'
+    }, wrap);
+    svgEl('title', { id: 'daily-title' }, svg).textContent = 'Daily spend';
+    var desc = svgEl('desc', { id: 'daily-desc' }, svg);
+    desc.textContent = 'Daily spend from ' + byDay[0].date + ' to ' + byDay[n - 1].date +
+                       '; peak ' + fmtMoney(maxCost);
+
+    // Gridlines + Y ticks
+    var ticks = niceTicks(0, yMax, 4);
+    ticks.forEach(function (tv) {
+      var y = padT + plotH - (tv / yMax) * plotH;
+      svgEl('line', {
+        x1: padL, y1: y, x2: W - padR, y2: y,
+        stroke: 'var(--border-hairline)', 'stroke-width': 1
+      }, svg);
+      svgEl('text', {
+        x: padL - 8, y: y + 4,
+        'text-anchor': 'end',
+        'class': 'axis-tick'
+      }, svg).textContent = fmtMoney(tv);
+    });
+
+    // X axis line
+    svgEl('line', {
+      x1: padL, y1: padT + plotH, x2: W - padR, y2: padT + plotH,
+      stroke: 'var(--border-strong)', 'stroke-width': 1
+    }, svg);
+
+    // Path points
+    function xAt(i) {
+      if (n === 1) return padL + plotW / 2;
+      return padL + (i / (n - 1)) * plotW;
+    }
+    function yAt(v) { return padT + plotH - (v / yMax) * plotH; }
+
+    if (n === 1) {
+      // single point: render dot
+      svgEl('circle', {
+        cx: xAt(0), cy: yAt(byDay[0].costUsd), r: 3,
+        fill: 'var(--chart-1)'
+      }, svg);
+    } else {
+      var linePts = byDay.map(function (d, i) { return xAt(i) + ',' + yAt(d.costUsd); }).join(' ');
+      var areaPts = padL + ',' + (padT + plotH) + ' ' +
+                    linePts + ' ' +
+                    (padL + plotW) + ',' + (padT + plotH);
+
+      // Clip for animation
+      var clipId = 'daily-clip-' + Math.random().toString(36).slice(2, 8);
+      var defs = svgEl('defs', null, svg);
+      var clip = svgEl('clipPath', { id: clipId }, defs);
+      var clipRect = svgEl('rect', {
+        x: padL, y: padT, width: reduced ? plotW : 0, height: plotH
+      }, clip);
+
+      var area = svgEl('polygon', {
+        points: areaPts,
+        fill: 'var(--chart-1)',
+        'fill-opacity': '0.18',
+        'clip-path': 'url(#' + clipId + ')'
+      }, svg);
+      var line = svgEl('polyline', {
+        points: linePts,
+        fill: 'none',
+        stroke: 'var(--chart-1)',
+        'stroke-width': 1.5,
+        'stroke-linejoin': 'round',
+        'clip-path': 'url(#' + clipId + ')'
+      }, svg);
+
+      if (!reduced) {
+        clipRect.style.transition = 'width var(--duration-normal) var(--ease-out)';
+        requestAnimationFrame(function () { clipRect.setAttribute('width', String(plotW)); });
+      }
+    }
+
+    // X labels: first, mid, last (thin to monthly if > 56 days)
+    var labels;
+    if (n > 56) {
+      labels = [];
+      var seen = {};
+      for (var i = 0; i < n; i++) {
+        var ym = byDay[i].date.slice(0, 7);
+        if (!seen[ym]) {
+          seen[ym] = true;
+          labels.push(i);
+        }
+      }
+      if (labels[labels.length - 1] !== n - 1) labels.push(n - 1);
+    } else if (n >= 3) {
+      labels = [0, Math.floor(n / 2), n - 1];
+    } else {
+      labels = byDay.map(function (_, i) { return i; });
+    }
+    labels.forEach(function (idx) {
+      svgEl('text', {
+        x: xAt(idx),
+        y: padT + plotH + 18,
+        'text-anchor': 'middle',
+        'class': 'axis-tick'
+      }, svg).textContent = byDay[idx].date.slice(5); // MM-DD
+    });
+
+    // SR fallback summary table
+    var srTable = el('table', { class: 'sr-only', attrs: { 'aria-label': 'Daily spend (data table)' } }, wrap);
+    var thead = el('thead', null, srTable);
+    var trh = el('tr', null, thead);
+    el('th', { text: 'date' }, trh);
+    el('th', { text: 'cost' }, trh);
+    var tbody = el('tbody', null, srTable);
+    byDay.forEach(function (d) {
+      var tr = el('tr', null, tbody);
+      el('td', { text: d.date }, tr);
+      el('td', { text: fmtMoney(d.costUsd) }, tr);
+    });
+    return wrap;
+  }
+
+  function niceCeil(v) {
+    if (v <= 0) return 1;
+    var exp = Math.pow(10, Math.floor(Math.log10(v)));
+    var f = v / exp;
+    var nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10;
+    return nf * exp;
+  }
+  function niceTicks(min, max, n) {
+    var step = (max - min) / n;
+    var exp = Math.pow(10, Math.floor(Math.log10(step)));
+    var f = step / exp;
+    var nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10;
+    step = nf * exp;
+    var ticks = [];
+    for (var t = 0; t <= max + 1e-9; t += step) ticks.push(+t.toFixed(6));
+    return ticks;
+  }
+
+  // ---- Top table ----------------------------------------------------
+  function renderTopTable(agg, sortState) {
+    var wrap = document.createElement('div');
+    wrap.className = 'table-wrap';
+    var table = el('table', { class: 'top-table' }, wrap);
+    var thead = el('thead', null, table);
+    var trh = el('tr', null, thead);
+
+    var cols;
+    if (agg.granularity === 'per-request') {
+      cols = [
+        { key: 'date',  label: 'date',   type: 'text' },
+        { key: 'model', label: 'model',  type: 'text' },
+        { key: 'tokens', label: 'tokens', type: 'num' },
+        { key: 'costUsd', label: 'cost', type: 'num' }
+      ];
+    } else {
+      cols = [
+        { key: 'date',     label: 'date',      type: 'text' },
+        { key: 'requests', label: 'requests',  type: 'num'  },
+        { key: 'topModel', label: 'top model', type: 'text' },
+        { key: 'costUsd',  label: 'cost',      type: 'num'  }
+      ];
+    }
+
+    cols.forEach(function (c) {
+      var th = el('th', {
+        text: c.label,
+        attrs: {
+          scope: 'col',
+          tabindex: '0',
+          role: 'button',
+          'aria-sort': sortState.key === c.key ? (sortState.dir === 'asc' ? 'ascending' : 'descending') : 'none'
+        },
+        class: c.type === 'num' ? 'num' : 'text'
+      }, trh);
+      if (sortState.key === c.key) {
+        var marker = el('span', {
+          class: 'sort-marker',
+          text: sortState.dir === 'asc' ? '▴' : '▾'
+        }, th);
+      }
+      th.addEventListener('click', function () { onSort(c.key); });
+      th.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSort(c.key);
+        }
+      });
+    });
+
+    var rows = agg.top.slice();
+    rows = rows.map(function (r) {
+      if (agg.granularity === 'per-request') {
+        return {
+          date: r.date,
+          model: r.model,
+          tokens: (r.inputTokens || 0) + (r.outputTokens || 0),
+          costUsd: r.costUsd
+        };
+      } else {
+        return r;
+      }
+    });
+
+    rows.sort(function (a, b) {
+      var av = a[sortState.key], bv = b[sortState.key];
+      if (typeof av === 'string') {
+        if (av < bv) return sortState.dir === 'asc' ? -1 : 1;
+        if (av > bv) return sortState.dir === 'asc' ? 1 : -1;
+        return 0;
+      }
+      return sortState.dir === 'asc' ? av - bv : bv - av;
+    });
+
+    var tbody = el('tbody', null, table);
+    rows.forEach(function (r) {
+      var tr = el('tr', null, tbody);
+      cols.forEach(function (c) {
+        var val = r[c.key];
+        var text;
+        if (c.key === 'costUsd') text = fmtMoney(val);
+        else if (c.type === 'num') text = fmtInt(val);
+        else text = String(val);
+        el('td', { text: text, class: c.type === 'num' ? 'num' : 'text' }, tr);
+      });
+    });
+    return wrap;
+  }
+
+  // ================================================================
+  // STATE + MAIN RENDER
+  // ================================================================
+  var state = {
+    status: 'sample', // 'sample' | 'user' | 'empty' | 'error'
+    error: null,
+    raw: '',
+    agg: null,
+    sort: { key: 'costUsd', dir: 'desc' }
+  };
+
+  function setState(patch) {
+    state = Object.assign({}, state, patch);
+    render();
+  }
+
+  function onSort(key) {
+    var dir = (state.sort.key === key && state.sort.dir === 'desc') ? 'asc' : 'desc';
+    if (state.sort.key !== key && (key === 'date' || key === 'model' || key === 'topModel')) {
+      dir = 'asc';
+    }
+    setState({ sort: { key: key, dir: dir } });
+  }
+
+  function render() {
+    var status = document.getElementById('status-region');
+    var results = document.getElementById('results');
+    status.innerHTML = '';
+    results.innerHTML = '';
+
+    if (state.status === 'error' && state.error) {
+      var err = el('div', { class: 'status-banner error', text: state.error, attrs: { role: 'alert' } }, status);
+      return;
+    }
+
+    if (state.status === 'sample') {
+      el('div', {
+        class: 'sample-banner',
+        text: '← this is sample data; paste your own above',
+        attrs: { role: 'status' }
+      }, status);
+    }
+
+    if (state.status === 'empty' || !state.agg) {
+      return;
+    }
+
+    var agg = state.agg;
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Headline
+    var headline = el('section', { class: 'headline', attrs: { 'aria-label': 'Total spend' } }, results);
+    var range = (agg.minDate && agg.maxDate && agg.minDate !== agg.maxDate)
+      ? agg.minDate + ' → ' + agg.maxDate
+      : (agg.minDate || '');
+    el('p', { class: 'total', text: fmtMoney(agg.totalCost) }, headline);
+    var capText = 'this period across ' + fmtInt(agg.totalRequests) + ' requests';
+    if (range) capText += ' · ' + range + ' · format: ' + agg.format;
+    el('p', { class: 'caption', text: capText }, headline);
+
+    if (agg.truncated) {
+      el('div', { class: 'status-banner', text: 'Showing analysis of first 100,000 rows.', attrs: { role: 'status' } }, results);
+    }
+
+    // Section: Spend by model
+    var s1 = el('section', { class: 'stanza', attrs: { 'aria-labelledby': 'sec-model' } }, results);
+    renderStanzaHead('── Spend by model', s1);
+    s1.appendChild(renderBarChart(agg.byModel, agg.totalCost, reduced));
+
+    // Section: Daily spend
+    var s2 = el('section', { class: 'stanza', attrs: { 'aria-labelledby': 'sec-daily' } }, results);
+    renderStanzaHead('── Daily spend', s2);
+    s2.appendChild(renderDailyChart(agg.byDay, reduced));
+
+    // Section: Top requests/days
+    var s3 = el('section', { class: 'stanza', attrs: { 'aria-labelledby': 'sec-top' } }, results);
+    var topLabel = (agg.granularity === 'per-request') ? '── Top requests' : '── Top days';
+    renderStanzaHead(topLabel, s3);
+    s3.appendChild(renderTopTable(agg, state.sort));
+  }
+
+  // ================================================================
+  // INPUT HANDLERS
+  // ================================================================
+  var ta = document.getElementById('paste');
+  var btnSample = document.getElementById('btn-sample');
+  var btnClear = document.getElementById('btn-clear');
+
+  var debounceT = null;
+  function onPaste() {
+    if (debounceT) clearTimeout(debounceT);
+    debounceT = setTimeout(function () {
+      var raw = ta.value;
+      if (!raw.trim()) {
+        setState({ status: 'empty', error: null, agg: null, raw: '' });
+        return;
+      }
+      try {
+        var parsed = parseAny(raw);
+        var agg = aggregate(parsed);
+        setState({ status: 'user', error: null, agg: agg, raw: raw });
+      } catch (e) {
+        setState({ status: 'error', error: String(e.message || e), agg: null, raw: raw });
+      }
+    }, 120);
+  }
+  ta.addEventListener('input', onPaste);
+
+  btnSample.addEventListener('click', function () {
+    var csv = buildSampleCsv();
+    ta.value = ''; // do NOT keep sample in textarea — banner explains state instead
+    try {
+      var parsed = parseAnthropicCsv(csv);
+      var agg = aggregate(parsed);
+      setState({ status: 'sample', error: null, agg: agg, raw: '' });
+    } catch (e) {
+      setState({ status: 'error', error: String(e.message || e), agg: null });
+    }
+  });
+
+  btnClear.addEventListener('click', function () {
+    ta.value = '';
+    setState({ status: 'empty', error: null, agg: null, raw: '' });
+    ta.focus();
+  });
+
+  // ================================================================
+  // INITIAL LOAD — preload sample
+  // ================================================================
+  (function init() {
+    try {
+      var csv = buildSampleCsv();
+      var parsed = parseAnthropicCsv(csv);
+      var agg = aggregate(parsed);
+      state.agg = agg;
+      state.status = 'sample';
+    } catch (e) {
+      state.status = 'error';
+      state.error = 'Sample data failed to load: ' + e.message;
+    }
+    render();
+
+    // Selftest
+    var params = new URLSearchParams(location.search);
+    if (params.get('selftest') === '1') {
+      runSelftest();
+    }
+  })();
+
+  // ================================================================
+  // SELFTEST — ≥20 assertions, output appended to page
+  // ================================================================
+  function runSelftest() {
+    var results = [];
+    function check(name, fn) {
+      try {
+        var ok = fn();
+        results.push({ name: name, pass: !!ok, reason: ok ? '' : 'assertion returned false' });
+      } catch (e) {
+        results.push({ name: name, pass: false, reason: String(e.message || e) });
+      }
+    }
+
+    // ---- Parser tests
+    var sampleCsv = buildSampleCsv();
+    var parsedCsv = null;
+    check('parse anthropic csv (no throw)', function () {
+      parsedCsv = parseAnthropicCsv(sampleCsv);
+      return parsedCsv.rows.length === 12481;
+    });
+    check('sample row count = 12,481', function () {
+      return parsedCsv.rows.length === 12481;
+    });
+
+    var aggCsv = null;
+    check('aggregate sample (no throw)', function () {
+      aggCsv = aggregate(parsedCsv);
+      return aggCsv.totalRequests === 12481;
+    });
+    check('aggregate total ≈ $847.23', function () {
+      return Math.abs(aggCsv.totalCost - 847.23) < 0.05;
+    });
+    check('aggregate has 5 distinct models', function () {
+      return aggCsv.byModel.length === 5;
+    });
+    check('aggregate spans 31 days', function () {
+      return aggCsv.byDay.length === 31;
+    });
+    check('top model is claude-opus-4-5', function () {
+      return aggCsv.byModel[0].model === 'claude-opus-4-5';
+    });
+    check('peak day exists', function () {
+      var peak = aggCsv.byDay.reduce(function (m, d) {
+        return d.costUsd > m.costUsd ? d : m;
+      }, { costUsd: -1, date: '' });
+      return peak.date.length === 10 && peak.costUsd > 0;
+    });
+
+    // ---- OpenAI JSON parser
+    var oaFixture = buildOpenAiFixture();
+    var oaParsed = null;
+    check('parse openai json (no throw)', function () {
+      oaParsed = parseOpenAiJson(oaFixture);
+      return oaParsed.rows.length === 4;
+    });
+    check('openai parser handles bare array', function () {
+      var bare = '[{"date":"2026-05-01","snapshot_id":"gpt-4o","n_requests":10,"cost_in_dollars":1.5}]';
+      var p = parseOpenAiJson(bare);
+      return p.rows.length === 1 && p.rows[0].costUsd === 1.5;
+    });
+    check('openai aggregate produces per-day rollup top', function () {
+      var a = aggregate(oaParsed);
+      return a.granularity === 'per-day' && a.top.length === 4 && a.top[0].topModel.length > 0;
+    });
+
+    // ---- Edge cases
+    check('empty paste returns empty result', function () {
+      var p = parseAny('');
+      return p.rows.length === 0 && p.format === 'empty';
+    });
+    check('whitespace-only paste returns empty', function () {
+      var p = parseAny('   \n  \t ');
+      return p.rows.length === 0 && p.format === 'empty';
+    });
+    check('malformed csv (missing column) throws', function () {
+      var threw = false;
+      try { parseAnthropicCsv('date,model,cost_usd\n2026-05-01,opus,1.0'); }
+      catch (e) { threw = /expected columns/i.test(e.message); }
+      return threw;
+    });
+    check('malformed json throws with truncated message', function () {
+      var threw = false;
+      try { parseOpenAiJson('{this is not json'); }
+      catch (e) { threw = /Could not parse JSON/.test(e.message); }
+      return threw;
+    });
+    check('bad date format throws', function () {
+      var threw = false;
+      try { parseAnthropicCsv('date,model,input_tokens,output_tokens,cost_usd\n05/01/2026,opus,1,1,1'); }
+      catch (e) { threw = /YYYY-MM-DD/.test(e.message); }
+      return threw;
+    });
+    check('detect format: csv', function () { return detectFormat('date,model\n1,2') === 'anthropic-csv'; });
+    check('detect format: json (object)', function () { return detectFormat('{"a":1}') === 'openai-json'; });
+    check('detect format: json (array)', function () { return detectFormat('[1,2,3]') === 'openai-json'; });
+    check('detect format: empty', function () { return detectFormat('   ') === 'empty'; });
+
+    // ---- Aggregator edge
+    check('single row aggregate', function () {
+      var p = parseAnthropicCsv('date,model,input_tokens,output_tokens,cost_usd\n2026-05-01,opus,10,20,1.5');
+      var a = aggregate(p);
+      return a.totalCost === 1.5 && a.byDay.length === 1 && a.byModel.length === 1;
+    });
+    check('zero-cost aggregate does not crash', function () {
+      var p = parseAnthropicCsv('date,model,input_tokens,output_tokens,cost_usd\n2026-05-01,opus,0,0,0');
+      var a = aggregate(p);
+      return a.totalCost === 0 && a.byModel.length === 1;
+    });
+    check('multi-day zero-fill', function () {
+      var p = parseAnthropicCsv('date,model,input_tokens,output_tokens,cost_usd\n2026-05-01,opus,1,1,1\n2026-05-03,opus,1,1,1');
+      var a = aggregate(p);
+      return a.byDay.length === 3 && a.byDay[1].costUsd === 0;
+    });
+
+    // ---- Token discipline / DOM checks
+    check('wordmark in DOM', function () {
+      var w = document.querySelector('.wordmark');
+      return w && /tokenpath/.test(w.textContent);
+    });
+    check('privacy footer four lines present', function () {
+      var f = document.querySelector('.footer');
+      return f && f.querySelectorAll('p').length >= 4;
+    });
+    check('no localStorage write detectable in source', function () {
+      var src = document.documentElement.outerHTML;
+      return !/localStorage\s*\.\s*set/.test(src) && !/sessionStorage\s*\.\s*set/.test(src);
+    });
+    check('no gradient in stylesheet', function () {
+      var styles = document.querySelectorAll('style');
+      for (var i = 0; i < styles.length; i++) {
+        if (/linear-gradient\(|radial-gradient\(|conic-gradient\(/.test(styles[i].textContent)) return false;
+      }
+      return true;
+    });
+    check('no blur panel css in stylesheet', function () {
+      var styles = document.querySelectorAll('style');
+      var pat = new RegExp('backdrop' + '-' + 'filter', 'i');
+      for (var i = 0; i < styles.length; i++) {
+        if (pat.test(styles[i].textContent)) return false;
+      }
+      return true;
+    });
+    check('single box-shadow declaration (focus ring only)', function () {
+      var styles = document.querySelectorAll('style');
+      var count = 0;
+      for (var i = 0; i < styles.length; i++) {
+        var m = styles[i].textContent.match(new RegExp('box-' + 'shadow' + '\\s*:', 'g'));
+        if (m) count += m.length;
+      }
+      return count === 1;
+    });
+    check('two font families declared', function () {
+      var styles = document.querySelectorAll('style');
+      var fams = {};
+      for (var i = 0; i < styles.length; i++) {
+        var matches = styles[i].textContent.match(/--font-(sans|mono):/g);
+        if (matches) matches.forEach(function (m) { fams[m] = true; });
+      }
+      return Object.keys(fams).length === 2;
+    });
+    check('SVG charts have <title> and <desc>', function () {
+      var svgs = document.querySelectorAll('svg.chart-svg');
+      if (svgs.length < 2) return false;
+      for (var i = 0; i < svgs.length; i++) {
+        if (!svgs[i].querySelector('title') || !svgs[i].querySelector('desc')) return false;
+      }
+      return true;
+    });
+    check('SR-only chart fallback tables present', function () {
+      return document.querySelectorAll('.chart-wrap .sr-only').length >= 2;
+    });
+    check('headline shows $847.23', function () {
+      var t = document.querySelector('.headline .total');
+      return t && t.textContent === '$847.23';
+    });
+    check('page max-width is 960px', function () {
+      var styles = document.querySelectorAll('style');
+      for (var i = 0; i < styles.length; i++) {
+        if (/max-width:\s*960px/.test(styles[i].textContent)) return true;
+      }
+      return false;
+    });
+
+    // ---- Render output
+    var passN = results.filter(function (r) { return r.pass; }).length;
+    var total = results.length;
+    var stanza = el('section', { class: 'stanza selftest', attrs: { id: 'selftest-output' } }, document.getElementById('results'));
+    renderStanzaHead('── selftest', stanza);
+    var pre = el('pre', null, stanza);
+    var lines = results.map(function (r) {
+      var pad = r.name.length < 50 ? r.name + new Array(50 - r.name.length).join(' ') : r.name;
+      var status = r.pass ? '<span class="pass">pass</span>' : '<span class="fail">FAIL</span>';
+      var reason = r.reason ? '  ' + r.reason : '';
+      return '  ' + pad + ' : ' + status + reason;
+    });
+    lines.push('');
+    lines.push('  TOTAL: ' + passN + '/' + total + (passN === total ? '  <span class="pass">all pass</span>' : '  <span class="fail">FAILED</span>'));
+    pre.innerHTML = lines.join('\n');
+
+    document.title = 'selftest: ' + passN + '/' + total + (passN === total ? ' pass' : ' FAIL');
+
+    // Also write to console for headless CI
+    if (typeof console !== 'undefined' && console.log) {
+      results.forEach(function (r) {
+        console.log('[selftest]', r.pass ? 'PASS' : 'FAIL', r.name, r.reason || '');
+      });
+      console.log('[selftest] TOTAL', passN + '/' + total);
+    }
+  }
+
+})();
+</script>
+</body>
+</html>
