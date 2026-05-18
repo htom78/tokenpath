@@ -17,7 +17,7 @@
     /* Text */
     --text-primary:      #1a1917;
     --text-secondary:    #56544f;
-    --text-muted:        #88857e;
+    --text-muted:        #6e6c66;
 
     /* Accent — single ink-blue hue */
     --accent:            #2f4a8a;
@@ -121,22 +121,36 @@
     color: var(--text-muted);
   }
 
-  /* ----- Intro -------------------------------------------------------- */
-  .intro {
-    font-family: var(--font-sans);
-    color: var(--text-secondary);
-    margin: var(--space-5) 0 var(--space-4);
-    max-width: 56ch;
+  /* ----- Prompt + intro (CLI voice) ---------------------------------- */
+  .prompt {
+    font-family: var(--font-mono);
+    font-size: var(--text-body);
+    color: var(--text-primary);
+    margin: var(--space-5) 0 var(--space-2);
   }
+  .prompt .sigil { color: var(--text-muted); font-weight: 400; margin-right: var(--space-2); }
+  .intro {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    color: var(--text-secondary);
+    margin: 0 0 var(--space-4);
+    max-width: 80ch;
+  }
+  /* Comment-line state indicator (replaces card-style banner) */
+  .comment-line {
+    margin-top: var(--space-5);
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    color: var(--text-secondary);
+  }
+  .comment-line.error { color: var(--danger); }
+  .comment-line.success { color: var(--success); }
 
-  /* ----- Stanza header (── label ──) --------------------------------- */
+  /* ----- Stanza header (single mono divider) ------------------------ */
   .stanza {
     margin-top: var(--space-7);
   }
   .stanza-head {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
     margin: 0 0 var(--space-3);
   }
   .stanza-head h2 {
@@ -145,18 +159,22 @@
     font-size: var(--text-h2);
     color: var(--text-primary);
     margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    overflow: hidden;
     white-space: nowrap;
   }
-  .stanza-head .rule {
-    flex: 1;
-    height: 1px;
-    background: var(--border-hairline);
-  }
-  .stanza-head .dashes {
+  .stanza-head .dash-lead,
+  .stanza-head .dash-fill {
     color: var(--text-muted);
-    font-family: var(--font-mono);
-    font-size: var(--text-small);
+    font-weight: 400;
     user-select: none;
+  }
+  .stanza-head .dash-fill {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: clip;
   }
 
   /* Use a real <hr> instead of pseudo-element in stanzas */
@@ -217,33 +235,11 @@
   }
   .text-btn:hover { color: var(--text-primary); }
   .text-btn:focus-visible {
-    outline: none;
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
     color: var(--text-primary);
-    /* note: only the textarea focus ring uses box-shadow per the design */
-  }
-
-  /* ----- Sample-data banner ------------------------------------------ */
-  .sample-banner {
-    margin-top: var(--space-5);
-    background: var(--surface-sunken);
-    color: var(--text-secondary);
-    font-family: var(--font-sans);
-    font-size: var(--text-body);
-    padding: var(--space-3) var(--space-4);
     border-radius: 2px;
   }
-
-  /* ----- Error / success banners ------------------------------------- */
-  .status-banner {
-    margin-top: var(--space-5);
-    background: var(--surface-sunken);
-    font-family: var(--font-mono);
-    font-size: var(--text-small);
-    padding: var(--space-3) var(--space-4);
-    border-radius: 2px;
-  }
-  .status-banner.error  { color: var(--danger); }
-  .status-banner.success { color: var(--success); }
 
   /* ----- Headline number --------------------------------------------- */
   .headline {
@@ -270,8 +266,9 @@
   /* ----- Chart container --------------------------------------------- */
   .chart-wrap {
     margin-top: var(--space-5);
+    overflow-x: auto;
   }
-  .chart-svg { display: block; width: 100%; height: auto; }
+  .chart-svg { display: block; width: 100%; height: auto; min-width: 560px; }
   .axis-label, .axis-tick {
     font-family: var(--font-mono);
     font-size: var(--text-caption);
@@ -327,28 +324,40 @@
     font-variant-numeric: tabular-nums;
   }
   table.top-table thead th {
+    font-weight: 400;
+    text-align: left;
+    padding: 0;
+    border-bottom: 1px solid var(--border-strong);
+    background: var(--surface-elevated);
+  }
+  table.top-table thead th.num { text-align: right; }
+  table.top-table thead th .th-btn {
+    display: block;
+    width: 100%;
+    background: transparent;
+    border: 0;
     font-family: var(--font-sans);
     font-weight: 400;
     font-size: var(--text-caption);
-    color: var(--text-muted);
+    color: var(--text-secondary);
     text-transform: lowercase;
-    text-align: left;
+    text-align: inherit;
     padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--border-strong);
-    background: var(--surface-elevated);
+    min-height: 44px;
     cursor: pointer;
     user-select: none;
-    min-height: 44px;
+    border-radius: 0;
   }
-  table.top-table thead th.num { text-align: right; }
+  table.top-table thead th .th-btn:hover { color: var(--text-primary); }
+  table.top-table thead th .th-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+    color: var(--text-primary);
+  }
   table.top-table thead th .sort-marker {
     color: var(--accent);
     margin-left: var(--space-1);
     font-family: var(--font-mono);
-  }
-  table.top-table thead th:focus-visible {
-    outline: none;
-    color: var(--accent);
   }
   table.top-table tbody td {
     padding: var(--space-3) var(--space-4);
@@ -363,14 +372,21 @@
   /* ----- Privacy footer ---------------------------------------------- */
   .footer {
     margin-top: var(--space-8);
-    padding-top: var(--space-5);
     border-top: 1px solid var(--border-hairline);
     font-family: var(--font-mono);
-    font-size: var(--text-body);
+    font-size: var(--text-small);
     color: var(--text-secondary);
   }
+  .footer .footer-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: var(--space-5) var(--space-8);
+  }
+  @media (max-width: 640px) {
+    .footer .footer-inner { padding: var(--space-5); }
+  }
   .footer p { margin: 0 0 var(--space-2); }
-  .footer p.lead { font-weight: 500; }
+  .footer p.lead { font-weight: 500; font-size: var(--text-body); }
 
   /* ----- Selftest stanza --------------------------------------------- */
   .selftest pre {
@@ -399,10 +415,11 @@
 <main class="page" id="page">
   <header class="header">
     <h1 class="wordmark">tokenpath<span class="slash">/</span></h1>
-    <span class="version" aria-label="version">v0.1</span>
+    <span class="version">v0.1</span>
   </header>
 
-  <p class="intro">Paste an Anthropic CSV or OpenAI usage JSON. Parsing happens here, in your browser.</p>
+  <p class="prompt"><span class="sigil" aria-hidden="true">$</span>tokenpath</p>
+  <p class="intro">// usage: paste anthropic.csv or openai-usage.json below — parsed in your browser</p>
 
   <section class="paste-block" aria-labelledby="paste-label">
     <h2 id="paste-label" class="sr-only">Paste your bill</h2>
@@ -423,14 +440,16 @@
 
   <div id="status-region" aria-live="polite"></div>
   <div id="results"></div>
+</main>
 
-  <footer class="footer" aria-label="Privacy commitment">
+<footer class="footer" aria-label="Privacy commitment">
+  <div class="footer-inner">
     <p class="lead">// tokenpath runs entirely in your browser</p>
     <p>// no server. no telemetry. no cdn. no localStorage.</p>
     <p>// close this tab → data is gone. view source (⌘⌥U / Ctrl+U) to verify.</p>
-    <p>// source : <a href="https://github.com/tom/tokenpath" rel="noopener noreferrer">github.com/tom/tokenpath</a></p>
-  </footer>
-</main>
+    <p>// source : <a href="https://github.com/htom78/tokenpath" rel="noopener noreferrer">github.com/htom78/tokenpath</a></p>
+  </div>
+</footer>
 
 <script>
 (function () {
@@ -470,17 +489,24 @@
   function buildSampleCsv() {
     // Target: 12,481 requests across 31 days, distributed by profile and model weights.
     // We synthesize per-request rows in CSV form.
+    // Pass 1: pick per-row costs (integer cents) deterministically.
+    // Pass 2: rescale all costs by a single factor so the total lands on $847.23
+    //         with sub-cent precision distributed proportionally — no outlier row.
     var totalReq = 12481;
+    var TARGET_TOTAL = 847.23;
     var profileSum = SAMPLE_DAILY_PROFILE.reduce(function (a, b) { return a + b; }, 0);
-    var lines = ['date,model,input_tokens,output_tokens,cost_usd'];
-    var totalCost = 0;
+    var profileLeft = profileSum;
     var reqLeft = totalReq;
 
+    // Pre-compute per-row raw costs.
+    var rawRows = []; // { date, modelIdx, costRaw }
+    var rawTotal = 0;
     for (var d = 0; d < 31; d++) {
-      var dayShare = SAMPLE_DAILY_PROFILE[d] / profileSum;
-      var dayReq = (d === 30) ? reqLeft : Math.round(totalReq * dayShare);
+      var dayShare = SAMPLE_DAILY_PROFILE[d];
+      var dayReq = (d === 30) ? reqLeft : Math.round(totalReq * (dayShare / profileSum));
       if (dayReq > reqLeft) dayReq = reqLeft;
       reqLeft -= dayReq;
+      profileLeft -= dayShare;
       var dateStr = '2026-05-' + String(d + 1).padStart(2, '0');
 
       // Distribute dayReq among models by weight.
@@ -498,23 +524,42 @@
       for (var mi = 0; mi < SAMPLE_MODELS.length; mi++) {
         var model = SAMPLE_MODELS[mi];
         for (var r = 0; r < modelReqs[mi]; r++) {
-          // small per-request jitter to make data feel real
-          var jitter = 0.85 + ((r * 1103515245 + d * 12345) % 30) / 100;
-          var cost = +(model.costPerReq * jitter).toFixed(4);
-          totalCost += cost;
-          lines.push(dateStr + ',' + model.name + ',' + model.inTok + ',' + model.outTok + ',' + cost.toFixed(4));
+          // Deterministic per-request jitter in [0.85, 1.15).
+          var seed = (r * 1103515245 + d * 12345 + mi * 2654435761) >>> 0;
+          var jitter = 0.85 + (seed % 300) / 1000;
+          // Token jitter is correlated but not identical to cost jitter.
+          var tokJ = 0.70 + (((seed >>> 7) ^ (seed >>> 13)) % 600) / 1000;
+          var costRaw = model.costPerReq * jitter;
+          rawTotal += costRaw;
+          rawRows.push({
+            date: dateStr,
+            modelIdx: mi,
+            costRaw: costRaw,
+            inTok: Math.max(1, Math.round(model.inTok * tokJ)),
+            outTok: Math.max(1, Math.round(model.outTok * tokJ))
+          });
         }
       }
     }
 
-    // Adjust last row to hit total 847.23 exactly.
-    var diff = +(847.23 - totalCost).toFixed(4);
-    if (lines.length > 1) {
-      var last = lines[lines.length - 1].split(',');
-      var lastCost = parseFloat(last[4]) + diff;
-      if (lastCost < 0) lastCost = 0;
-      last[4] = lastCost.toFixed(4);
-      lines[lines.length - 1] = last.join(',');
+    // Pass 2: scale all rows by single factor so sum === TARGET_TOTAL within rounding.
+    var scale = rawTotal > 0 ? (TARGET_TOTAL / rawTotal) : 1;
+    var lines = ['date,model,input_tokens,output_tokens,cost_usd'];
+    var runningTotal = 0;
+    for (var k = 0; k < rawRows.length; k++) {
+      var rr = rawRows[k];
+      var mdl = SAMPLE_MODELS[rr.modelIdx];
+      // Reconcile residual on the LAST row only at 4dp precision (sub-cent),
+      // never large enough to be visible — proportional scaling already did the work.
+      var cost;
+      if (k === rawRows.length - 1) {
+        cost = +(TARGET_TOTAL - runningTotal).toFixed(4);
+        if (cost < 0) cost = 0;
+      } else {
+        cost = +(rr.costRaw * scale).toFixed(4);
+        runningTotal += cost;
+      }
+      lines.push(rr.date + ',' + mdl.name + ',' + rr.inTok + ',' + rr.outTok + ',' + cost.toFixed(4));
     }
     return lines.join('\n');
   }
@@ -679,11 +724,28 @@
       }
     }
 
-    // Top items: per-request rows for Anthropic, per-day rollup for OpenAI.
+    // Top items: per-request data collapses to (date,model) groups so the table
+    // surfaces real composition variety, not 10 near-identical rows from the same
+    // dominant model. Per-day rollup for OpenAI.
     var top = [];
     if (parseResult.granularity === 'per-request') {
-      // sort rows by cost desc, take 10
-      top = rows.slice().sort(function (a, b) { return b.costUsd - a.costUsd; }).slice(0, 10);
+      var groupMap = Object.create(null);
+      for (var gi = 0; gi < rows.length; gi++) {
+        var gr = rows[gi];
+        var gkey = gr.date + ' ' + gr.model;
+        var g = groupMap[gkey];
+        if (!g) {
+          g = { date: gr.date, model: gr.model, requests: 0, inputTokens: 0, outputTokens: 0, costUsd: 0 };
+          groupMap[gkey] = g;
+        }
+        g.requests += gr.requests;
+        g.inputTokens += gr.inputTokens;
+        g.outputTokens += gr.outputTokens;
+        g.costUsd += gr.costUsd;
+      }
+      top = Object.keys(groupMap).map(function (k) { return groupMap[k]; })
+        .sort(function (a, b) { return b.costUsd - a.costUsd; })
+        .slice(0, 10);
     } else {
       // per-day rollup: aggregate per-day req count + top model per day + cost
       var perDay = Object.create(null);
@@ -766,10 +828,21 @@
     return n;
   }
 
-  function renderStanzaHead(label, parent) {
+  // ID-safe slug for aria-labelledby
+  function slugifyId(s) {
+    return 'sec-' + String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+  // One mono divider: ── label ───────────…
+  // All glyphs are U+2500 box-drawing; pure text, single font, single baseline.
+  function renderStanzaHead(label, parent, headingId) {
     var head = el('div', { class: 'stanza-head' }, parent);
-    el('h2', { text: label }, head);
-    el('span', { class: 'rule', attrs: { 'aria-hidden': 'true' } }, head);
+    var h2 = el('h2', null, head);
+    if (headingId) h2.id = headingId;
+    el('span', { class: 'dash-lead', text: '──', attrs: { 'aria-hidden': 'true' } }, h2);
+    el('span', { class: 'label', text: label }, h2);
+    // long string of dashes; CSS flex:1 + overflow:hidden clips to row width.
+    var fill = el('span', { class: 'dash-fill', attrs: { 'aria-hidden': 'true' } }, h2);
+    fill.textContent = new Array(120).join('─');
     return head;
   }
 
@@ -1066,10 +1139,11 @@
     var cols;
     if (agg.granularity === 'per-request') {
       cols = [
-        { key: 'date',  label: 'date',   type: 'text' },
-        { key: 'model', label: 'model',  type: 'text' },
-        { key: 'tokens', label: 'tokens', type: 'num' },
-        { key: 'costUsd', label: 'cost', type: 'num' }
+        { key: 'date',     label: 'date',     type: 'text' },
+        { key: 'model',    label: 'model',    type: 'text' },
+        { key: 'requests', label: 'requests', type: 'num' },
+        { key: 'tokens',   label: 'tokens',   type: 'num' },
+        { key: 'costUsd',  label: 'cost',     type: 'num' }
       ];
     } else {
       cols = [
@@ -1082,28 +1156,24 @@
 
     cols.forEach(function (c) {
       var th = el('th', {
-        text: c.label,
         attrs: {
           scope: 'col',
-          tabindex: '0',
-          role: 'button',
           'aria-sort': sortState.key === c.key ? (sortState.dir === 'asc' ? 'ascending' : 'descending') : 'none'
         },
         class: c.type === 'num' ? 'num' : 'text'
       }, trh);
+      var btn = el('button', {
+        text: c.label,
+        attrs: { type: 'button' },
+        class: 'th-btn'
+      }, th);
       if (sortState.key === c.key) {
-        var marker = el('span', {
+        el('span', {
           class: 'sort-marker',
-          text: sortState.dir === 'asc' ? '▴' : '▾'
-        }, th);
+          text: sortState.dir === 'asc' ? '↑' : '↓'
+        }, btn);
       }
-      th.addEventListener('click', function () { onSort(c.key); });
-      th.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onSort(c.key);
-        }
-      });
+      btn.addEventListener('click', function () { onSort(c.key); });
     });
 
     var rows = agg.top.slice();
@@ -1112,6 +1182,7 @@
         return {
           date: r.date,
           model: r.model,
+          requests: r.requests || 1,
           tokens: (r.inputTokens || 0) + (r.outputTokens || 0),
           costUsd: r.costUsd
         };
@@ -1176,15 +1247,14 @@
     results.innerHTML = '';
 
     if (state.status === 'error' && state.error) {
-      var err = el('div', { class: 'status-banner error', text: state.error, attrs: { role: 'alert' } }, status);
+      el('p', { class: 'comment-line error', text: '// error: ' + state.error, attrs: { role: 'alert' } }, status);
       return;
     }
 
     if (state.status === 'sample') {
-      el('div', {
-        class: 'sample-banner',
-        text: '← this is sample data; paste your own above',
-        attrs: { role: 'status' }
+      el('p', {
+        class: 'comment-line',
+        text: '// currently showing sample data — paste your own above to replace'
       }, status);
     }
 
@@ -1206,23 +1276,23 @@
     el('p', { class: 'caption', text: capText }, headline);
 
     if (agg.truncated) {
-      el('div', { class: 'status-banner', text: 'Showing analysis of first 100,000 rows.', attrs: { role: 'status' } }, results);
+      el('p', { class: 'comment-line', text: '// truncated: showing first 100,000 rows', attrs: { role: 'status' } }, results);
     }
 
     // Section: Spend by model
     var s1 = el('section', { class: 'stanza', attrs: { 'aria-labelledby': 'sec-model' } }, results);
-    renderStanzaHead('── Spend by model', s1);
+    renderStanzaHead('Spend by model', s1, 'sec-model');
     s1.appendChild(renderBarChart(agg.byModel, agg.totalCost, reduced));
 
     // Section: Daily spend
     var s2 = el('section', { class: 'stanza', attrs: { 'aria-labelledby': 'sec-daily' } }, results);
-    renderStanzaHead('── Daily spend', s2);
+    renderStanzaHead('Daily spend', s2, 'sec-daily');
     s2.appendChild(renderDailyChart(agg.byDay, reduced));
 
     // Section: Top requests/days
     var s3 = el('section', { class: 'stanza', attrs: { 'aria-labelledby': 'sec-top' } }, results);
-    var topLabel = (agg.granularity === 'per-request') ? '── Top requests' : '── Top days';
-    renderStanzaHead(topLabel, s3);
+    var topLabel = (agg.granularity === 'per-request') ? 'Top requests' : 'Top days';
+    renderStanzaHead(topLabel, s3, 'sec-top');
     s3.appendChild(renderTopTable(agg, state.sort));
   }
 
@@ -1482,7 +1552,7 @@
     var passN = results.filter(function (r) { return r.pass; }).length;
     var total = results.length;
     var stanza = el('section', { class: 'stanza selftest', attrs: { id: 'selftest-output' } }, document.getElementById('results'));
-    renderStanzaHead('── selftest', stanza);
+    renderStanzaHead('selftest', stanza, 'sec-selftest');
     var pre = el('pre', null, stanza);
     var lines = results.map(function (r) {
       var pad = r.name.length < 50 ? r.name + new Array(50 - r.name.length).join(' ') : r.name;

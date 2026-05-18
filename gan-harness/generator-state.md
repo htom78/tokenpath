@@ -68,3 +68,60 @@ Verified via `grep -aciE` (treating file as text since unicode arrow trips `file
 
 - `index.html` — created (single file, 52 KB, 1511 lines)
 - `gan-harness/generator-state.md` — this file
+
+---
+
+# Generator State — Iteration 002
+
+## What Changed This Iteration
+
+Addressed all 3 reviews (gan-evaluator AUTO-FAIL, design-review 3 Critical, a11y-audit 3 Serious).
+
+### Convergent fix — sample data math (gan #1, design C1)
+- Rewrote `buildSampleCsv()` (~lines 470-540). Removed "dump residual into last row" patch. Now two-pass:
+  1. Generate per-row raw costs with deterministic jitter, accumulate raw total.
+  2. Compute single `scale = TARGET_TOTAL / rawTotal`, multiply every row uniformly; sub-cent residual goes only on the final row (≤$0.01 visible).
+- Added per-row token jitter so rows look distinct in the table.
+- Aggregator's per-request top now collapses to (date, model) groups → top-10 surfaces 10 meaningfully different highest-spend day-model pairs ($40.86 → $20.85 range) instead of 10 near-identical raw rows. Added `requests` column to the top table to expose group sizes.
+- Verified: sum still $847.23, no outliers, no 05-31 spike, daily peak $56.26 on 05-22 (matches profile).
+
+### Stanza separator — single mono divider (design C2)
+- Dropped the literal `── ` prefix on H2 labels AND the 1px hairline `.rule` span.
+- `renderStanzaHead()` now builds H2 as `[──][label][──────…]` — all U+2500 box-drawing in mono, single baseline, single color. CSS uses `display:flex; align-items:baseline` with `flex:1; overflow:hidden` on the fill span. Page reads as continuous stdout.
+
+### Mobile chart overflow (design C3)
+- `.chart-wrap { overflow-x: auto }` + `.chart-svg { min-width: 560px }`. SVG no longer squashes at narrow viewports; horizontally scrolls instead. Matches the existing table treatment.
+
+### A11y serious blockers
+- **S1 sortable headers**: `<th><button class="th-btn"></button></th>` (APG pattern). `aria-sort` on `<th>`, `tabindex`/click/keydown moved to the native button. Dropped `role="button"` override.
+- **S2 dangling aria-labelledby**: H2s now carry the matching IDs (`sec-model`, `sec-daily`, `sec-top`, `sec-selftest`), via a new `headingId` parameter on `renderStanzaHead()`.
+- **S3 missing focus rings**: `.text-btn:focus-visible` and `.th-btn:focus-visible` now render `outline: 2px solid var(--accent)` with offset. Uses `outline`, not `box-shadow`, so the "single box-shadow declaration" selftest still passes.
+- **M1 contrast**: `--text-muted` darkened `#88857e` → `#6e6c66` (≈4.67:1 on `--surface`, AA pass for body).
+- **M3 footer outside main**: `<footer>` moved outside `</main>` → now the page-level `contentinfo` landmark. Added `.footer-inner` for centered 960px column.
+- **M4 decorative dashes**: dashes wrapped in `<span aria-hidden="true">`; H2 label text is now just the plain label.
+- **M5 aria-label on span**: removed `aria-label="version"` from the v0.1 span.
+- Sort marker glyphs `▴/▾` → `↑/↓` for alignment (design M5).
+
+### Variant C stance recovery
+- **`$ tokenpath` prompt** added directly under header (mono, `$` in muted color).
+- **Intro line** rewritten as a `//` mono comment: `// usage: paste anthropic.csv or openai-usage.json below — parsed in your browser`.
+- **Sample-data banner → comment-line**: replaced the sunken-grey card with `// currently showing sample data — paste your own above to replace`. Removed `.sample-banner` and `.status-banner` CSS entirely; error/truncation states also use `.comment-line`.
+- **Footer github link**: placeholder `github.com/tom/tokenpath` → real `https://github.com/htom78/tokenpath`.
+
+## Verification
+
+- `?selftest=1` — **34/34 pass**, headless.
+- Anti-slop greps — all 15 bans still clear (linear/radial/conic-gradient count = 1 each, all in the selftest's own defensive regex string; no real declarations).
+- Sample data: total $847.23, 5 models with weights 72.6/18.8/5.5/2.1/1.0, daily series smooth $15-56 range, no end-of-month spike.
+- Top-10 table: 10 distinct rows, varied dates / requests / tokens / costs.
+- Mobile (390×844 headless): prompt visible, comment-line state indicator visible, single-mono stanza heads, charts scroll horizontally without clipping.
+
+## Known Issues / Deliberate Deferrals
+- Design M2 (hover-readout placement) — left as-is for iter-002; the readout sits inside the SVG and works on desktop.
+- Design L1/L4 (footer font size, selftest position) — selftest section still appends below results; acceptable for `?selftest=1` mode only.
+- CSO F-2 / F-3 — Phase 12 (real repo publish + telemetry-free CI).
+
+## Dev Server
+- URL: http://localhost:8090
+- Status: running
+- Selftest: http://localhost:8090/index.html?selftest=1
