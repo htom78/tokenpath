@@ -419,7 +419,8 @@
   </header>
 
   <p class="prompt"><span class="sigil" aria-hidden="true">$</span>tokenpath</p>
-  <p class="intro">// usage: paste anthropic.csv or openai-usage.json below — parsed in your browser</p>
+  <p class="intro">// usage: paste anthropic.csv or openai-usage.json — parsed in this tab, never sent anywhere</p>
+  <p class="intro">// known limits: anthropic csv + openai json only. other vendors → parse error.</p>
 
   <section class="paste-block" aria-labelledby="paste-label">
     <h2 id="paste-label" class="sr-only">Paste your bill</h2>
@@ -444,9 +445,10 @@
 
 <footer class="footer" aria-label="Privacy commitment">
   <div class="footer-inner">
-    <p class="lead">// tokenpath runs entirely in your browser</p>
-    <p>// no server. no telemetry. no cdn. no localStorage.</p>
-    <p>// close this tab → data is gone. view source (⌘⌥U / Ctrl+U) to verify.</p>
+    <p class="lead">// tokenpath runs entirely in this tab</p>
+    <p>// no server, no api key, no account, no telemetry, no cdn, no localStorage, no cookies.</p>
+    <p>// open devtools → network → paste your bill → confirm zero requests.</p>
+    <p>// close the tab and the data is gone. view source (⌘⌥U / Ctrl+U) — the whole tool is one file.</p>
     <p>// source : <a href="https://github.com/htom78/tokenpath" rel="noopener noreferrer">github.com/htom78/tokenpath</a></p>
   </div>
 </footer>
@@ -1254,7 +1256,7 @@
     if (state.status === 'sample') {
       el('p', {
         class: 'comment-line',
-        text: '// currently showing sample data — paste your own above to replace'
+        text: '// currently showing 31 days of sample data — paste your own above to replace it'
       }, status);
     }
 
